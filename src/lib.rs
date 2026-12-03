@@ -2,7 +2,7 @@
 #![warn(missing_docs)]
 
 use std::collections::BTreeSet;
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -532,7 +532,13 @@ fn check_stampede(cache: &[&Call], bare: &[&str], found: &mut Found) {
             let near = window_words(bare, get.line.saturating_sub(8), set.line + 8);
             let guarded = any_listed(GUARD_A, &near)
                 || any_listed(GUARD_B, &near)
-                || set.method.contains("nx");
+                || set.method.contains("nx")
+                || set.args.iter().any(|a| {
+                    split_parts(a)
+                        .literals
+                        .iter()
+                        .any(|l| l.eq_ignore_ascii_case("nx"))
+                });
             if !guarded {
                 found.insert((get.line, R05));
             }
@@ -587,10 +593,9 @@ fn check_invalidation(
     let mut writes = BTreeSet::new();
     for (idx, line) in code.iter().enumerate() {
         for (pos, ch) in line.char_indices() {
-            if ch == '"' || ch == '\'' || ch == '`' {
-                if sql_write_at(&sql_tail(code, idx, pos + 1)) {
-                    writes.insert(idx + 1);
-                }
+            if (ch == '"' || ch == '\'' || ch == '`') && sql_write_at(&sql_tail(code, idx, pos + 1))
+            {
+                writes.insert(idx + 1);
             }
         }
     }
@@ -676,9 +681,7 @@ fn collect(
             if listed(SKIP_DIRS, &name) {
                 continue;
             }
-            if depth + 1 > MAX_DEPTH {
-                *skipped += 1;
-            } else if collect(&path, depth + 1, files, skipped).is_err() {
+            if depth + 1 > MAX_DEPTH || collect(&path, depth + 1, files, skipped).is_err() {
                 *skipped += 1;
             }
         } else if kind.is_file() && has_extension(&name) {
@@ -755,7 +758,9 @@ fn json_escape(text: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if u32::from(c) < 0x20 => out.push_str(&format!("\\u{:04x}", u32::from(c))),
+            c if u32::from(c) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
             c => out.push(c),
         }
     }
@@ -786,20 +791,22 @@ fn render_json(report: &Report) -> String {
 
 fn render_markdown(report: &Report) -> String {
     let mut out = String::from("# Redis cache design review\n\n");
-    out.push_str(&format!(
+    let _ = write!(
+        out,
         "Scanned {} files ({} skipped). ",
         report.files_scanned, report.files_skipped
-    ));
+    );
     if report.findings.is_empty() {
         out.push_str("No findings.\n");
         return out;
     }
-    out.push_str(&format!("{} findings.\n\n", report.findings.len()));
+    let _ = writeln!(out, "{} findings.\n", report.findings.len());
     for f in &report.findings {
-        out.push_str(&format!(
-            "- `{}:{}` **{}** {}\n",
+        let _ = writeln!(
+            out,
+            "- `{}:{}` **{}** {}",
             f.file, f.line, f.rule, f.message
-        ));
+        );
     }
     out
 }

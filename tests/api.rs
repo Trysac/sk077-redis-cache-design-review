@@ -14,6 +14,10 @@ fn rules(src: &str) -> Vec<&'static str> {
         .collect()
 }
 
+fn none<T>(v: &[T]) -> bool {
+    matches!(v, [])
+}
+
 fn has(src: &str, rule: &str) -> bool {
     rules(src).contains(&rule)
 }
@@ -77,7 +81,9 @@ fn r02_accepts_namespaced_and_unrelated_calls() {
     assert!(!has("redis.get(`user:${id}`);", "SK077-R02"));
     assert!(!has("redis.get(key);", "SK077-R02"));
     assert!(!has("redis.get(keyFor('user', id));", "SK077-R02"));
-    assert!(rules("config.get('host'); headers.get('x'); map.get('name');").is_empty());
+    assert!(none(&rules(
+        "config.get('host'); headers.get('x'); map.get('name');"
+    )));
 }
 
 #[test]
@@ -93,7 +99,7 @@ fn r03_ignores_literals_and_lookalike_words() {
     assert!(!has("redis.get('urls:count');", "SK077-R03"));
     assert!(!has("redis.get('x:' + purity);", "SK077-R03"));
     assert!(!has("redis.get('x:' + security + curl);", "SK077-R03"));
-    assert!(rules("config.get('x:' + url);").is_empty());
+    assert!(none(&rules("config.get('x:' + url);")));
 }
 
 #[test]
@@ -177,16 +183,16 @@ fn r06_flags_keys_patterns() {
 #[test]
 fn r06_accepts_other_keys_calls() {
     assert!(!has("redis.keys('user:1');", "SK077-R06"));
-    assert!(rules("caches.keys();").is_empty());
+    assert!(none(&rules("caches.keys();")));
 }
 
 #[test]
 fn comments_and_strings_are_not_code() {
-    assert!(rules("// redis.keys('*')").is_empty());
-    assert!(rules("/* redis.keys('*')\n redis.get('u') */").is_empty());
-    assert!(rules("const s = \"redis.keys('*')\";").is_empty());
-    assert!(rules("/* unterminated redis.keys('*')").is_empty());
-    assert!(!rules("x = '//'; redis.keys('*');").is_empty());
+    assert!(none(&rules("// redis.keys('*')")));
+    assert!(none(&rules("/* redis.keys('*')\n redis.get('u') */")));
+    assert!(none(&rules("const s = \"redis.keys('*')\";")));
+    assert!(none(&rules("/* unterminated redis.keys('*')")));
+    assert!(!none(&rules("x = '//'; redis.keys('*');")));
 }
 
 #[test]
@@ -231,7 +237,7 @@ fn dirty_fixture_reports_every_rule() {
 #[test]
 fn clean_fixture_has_no_findings() {
     let report = cr::scan_dir(&fixture("clean")).expect("scan");
-    assert!(report.findings.is_empty());
+    assert!(none(&report.findings));
     assert_eq!(report.files_scanned, 1);
 }
 
@@ -334,7 +340,7 @@ fn scan_limits_are_soft() {
     put(&dir, &deep, "redis.set('user:1', v);");
     let report = cr::scan_dir(&dir).expect("scan");
     assert!(report.files_skipped >= 1);
-    assert!(report.findings.is_empty());
+    assert!(none(&report.findings));
 
     let dir = tmp("limits_big");
     fs::write(dir.join("big.js"), vec![b'a'; 1_048_577]).expect("write");
@@ -372,7 +378,7 @@ fn run_handles_usage_errors_and_help() {
     ] {
         let out = cr::run(&args(&bad));
         assert_eq!(out.code, 2, "args {bad:?}");
-        assert!(out.stdout.is_empty());
+        assert_eq!(out.stdout, "");
         assert!(out.stderr.contains("usage: cachereview scan DIR"));
     }
     let help = cr::run(&args(&["--help"]));
