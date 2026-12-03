@@ -8,7 +8,10 @@ use proptest::prelude::*;
 use redis_cache_design_review as cr;
 
 fn rules(src: &str) -> Vec<&'static str> {
-    cr::scan_source("t.js", src).iter().map(|f| f.rule).collect()
+    cr::scan_source("t.js", src)
+        .iter()
+        .map(|f| f.rule)
+        .collect()
 }
 
 fn has(src: &str, rule: &str) -> bool {
@@ -46,11 +49,17 @@ fn r01_flags_set_without_ttl() {
 
 #[test]
 fn r01_accepts_ttl_forms() {
-    assert!(!has("redis.set('user:' + id, value, 'EX', 60);", "SK077-R01"));
+    assert!(!has(
+        "redis.set('user:' + id, value, 'EX', 60);",
+        "SK077-R01"
+    ));
     assert!(!has("redis.setex('user:' + id, 60, value);", "SK077-R01"));
     assert!(!has("redis.set('user:1', v, 30);", "SK077-R01"));
     assert!(!has("rdb.Set(ctx, 'user:1', v, time.Hour);", "SK077-R01"));
-    assert!(!has("redis.set('user:' + id, value,\n  { EX: 60 });", "SK077-R01"));
+    assert!(!has(
+        "redis.set('user:' + id, value,\n  { EX: 60 });",
+        "SK077-R01"
+    ));
     let later = "redis.set('user:' + id, value);\nredis.expire('user:' + id, 60);";
     assert!(!has(later, "SK077-R01"));
 }
@@ -91,10 +100,22 @@ fn r03_ignores_literals_and_lookalike_words() {
 fn r04_flags_database_write_without_invalidation() {
     let src = "const redis = 1;\ndb.query('UPDATE users SET name = 1');";
     assert!(has(src, "SK077-R04"));
-    assert!(has("const redis = 1;\ndb.query('INSERT INTO users VALUES (1)');", "SK077-R04"));
-    assert!(has("const redis = 1;\ndb.query('DELETE FROM users');", "SK077-R04"));
-    assert!(has("const cache = 1;\nUser.updateOne({}, {});", "SK077-R04"));
-    assert!(has("const redis = 1;\ndb.query(`UPDATE users\n SET a = 1`);", "SK077-R04"));
+    assert!(has(
+        "const redis = 1;\ndb.query('INSERT INTO users VALUES (1)');",
+        "SK077-R04"
+    ));
+    assert!(has(
+        "const redis = 1;\ndb.query('DELETE FROM users');",
+        "SK077-R04"
+    ));
+    assert!(has(
+        "const cache = 1;\nUser.updateOne({}, {});",
+        "SK077-R04"
+    ));
+    assert!(has(
+        "const redis = 1;\ndb.query(`UPDATE users\n SET a = 1`);",
+        "SK077-R04"
+    ));
     let map = "const redis = 1;\ndb.query('UPDATE users SET a = 1');\nmap.set('a', 1);";
     assert!(has(map, "SK077-R04"));
 }
@@ -105,7 +126,10 @@ fn r04_accepts_invalidation_and_unrelated_text() {
     assert!(!has(del, "SK077-R04"));
     let helper = "const redis = 1;\ndb.query('UPDATE users SET a = 1');\nevictUser(1);";
     assert!(!has(helper, "SK077-R04"));
-    assert!(!has("const redis = 1;\nlog.info('update failed');", "SK077-R04"));
+    assert!(!has(
+        "const redis = 1;\nlog.info('update failed');",
+        "SK077-R04"
+    ));
     assert!(!has("db.query('UPDATE users SET a = 1');", "SK077-R04"));
 }
 
@@ -118,8 +142,14 @@ fn stampede(extra: &str) -> String {
 #[test]
 fn r05_flags_unguarded_get_miss_set() {
     assert!(has(&stampede("const x = compute();"), "SK077-R05"));
-    assert!(has(&stampede("const block = 1; const clock = 2;"), "SK077-R05"));
-    assert!(has(&stampede("const operand = 1; const brand = 2;"), "SK077-R05"));
+    assert!(has(
+        &stampede("const block = 1; const clock = 2;"),
+        "SK077-R05"
+    ));
+    assert!(has(
+        &stampede("const operand = 1; const brand = 2;"),
+        "SK077-R05"
+    ));
 }
 
 #[test]
@@ -207,8 +237,14 @@ fn clean_fixture_has_no_findings() {
 
 #[test]
 fn output_is_byte_identical_across_runs() {
-    let first = cr::render(&cr::scan_dir(&fixture("dirty")).expect("scan"), cr::Format::Json);
-    let second = cr::render(&cr::scan_dir(&fixture("dirty")).expect("scan"), cr::Format::Json);
+    let first = cr::render(
+        &cr::scan_dir(&fixture("dirty")).expect("scan"),
+        cr::Format::Json,
+    );
+    let second = cr::render(
+        &cr::scan_dir(&fixture("dirty")).expect("scan"),
+        cr::Format::Json,
+    );
     assert_eq!(first, second);
 }
 
@@ -219,7 +255,8 @@ fn json_rendering_is_stable_and_escaped() {
         files_skipped: 0,
         findings: Vec::new(),
     };
-    let want = "{\"tool\":\"cachereview\",\"files_scanned\":0,\"files_skipped\":0,\"findings\":[]}\n";
+    let want =
+        "{\"tool\":\"cachereview\",\"files_scanned\":0,\"files_skipped\":0,\"findings\":[]}\n";
     assert_eq!(cr::render(&empty, cr::Format::Json), want);
     let odd = cr::Report {
         files_scanned: 1,
@@ -274,7 +311,12 @@ fn scan_errors_have_stable_codes() {
 fn scan_skips_dependency_and_hidden_directories() {
     let dir = tmp("skip_dirs");
     let bad = "redis.set('user:1', v);\n";
-    for rel in ["node_modules/x.js", ".hidden/y.js", "vendor/z.js", "target/t.js"] {
+    for rel in [
+        "node_modules/x.js",
+        ".hidden/y.js",
+        "vendor/z.js",
+        "target/t.js",
+    ] {
         put(&dir, rel, bad);
     }
     put(&dir, "src/a.js", bad);

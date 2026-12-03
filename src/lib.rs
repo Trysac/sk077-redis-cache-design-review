@@ -457,7 +457,13 @@ fn has_ttl(call: &Call, cache: &[&Call], key: usize) -> bool {
 fn unnamespaced(key: &str) -> bool {
     let text = key.trim();
     let low = text.to_lowercase();
-    let formatters = ["fmt.sprintf(", "string.format(", "format!(", "sprintf(", "format("];
+    let formatters = [
+        "fmt.sprintf(",
+        "string.format(",
+        "format!(",
+        "sprintf(",
+        "format(",
+    ];
     let judged = text.starts_with(['"', '\'', '`', '$', '@'])
         || formatters.iter().any(|p| low.starts_with(p));
     if !judged {
@@ -536,7 +542,9 @@ fn check_stampede(cache: &[&Call], bare: &[&str], found: &mut Found) {
 
 fn raw_keys_command(line: &str) -> bool {
     let low = line.to_lowercase();
-    let quoted = ["\"keys ", "'keys ", "`keys "].iter().any(|p| low.contains(p));
+    let quoted = ["\"keys ", "'keys ", "`keys "]
+        .iter()
+        .any(|p| low.contains(p));
     let named = low.contains("\"keys\"") || low.contains("'keys'");
     let star = low.contains("\"*\"") || low.contains("'*'");
     (quoted && low.contains('*')) || (named && star)
