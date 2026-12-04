@@ -387,7 +387,7 @@ fn read_expression(chars: &[char], open: usize, parts: &mut Parts) -> usize {
         if c == '{' {
             depth += 1;
         } else if c == '}' {
-            depth -= 1;
+            depth = depth.saturating_sub(1);
             if depth == 0 {
                 break;
             }

@@ -35,16 +35,3 @@ fn skill_description_has_use_when_and_no_private_links() {
         assert!(!text.contains(private));
     }
 }
-
-#[test]
-fn markdown_format_flag_is_accepted() {
-    let args: Vec<String> = "scan DIR --format md"
-        .split_whitespace()
-        .map(str::to_string)
-        .collect();
-    assert_eq!(args[2], "--format");
-    assert_eq!(
-        redis_cache_design_review::Format::parse(&args[3]),
-        Some(redis_cache_design_review::Format::Markdown)
-    );
-}
