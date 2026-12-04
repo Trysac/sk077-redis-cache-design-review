@@ -61,7 +61,7 @@ Written by the factory from its own ledger.
 
 - **Public files:** the new tests read `README.md`, `docs/usage.md`, `docs/rules.md` and the lite `SKILL.md`. They check the three README hea
 - 2026-12-03T17:59:57+00:00 testing -> fixing: round 4
-- 2026-12-03T18:00:10+00:00 fixing -> testing: I changed the two `assert!(!….is_empty())` checks in `tests/docs.rs` (the `docs_exist` test) to `assert_ne!(read(...), "")`, which is what the clippy `assert_is_empty` lint asked for. I haven't run the gates, so the fix is unconfirmed.
+- 2026-12-03T18:00:10+00:00 fixing -> testing: I changed the two `assert!(!â€¦.is_empty())` checks in `tests/docs.rs` (the `docs_exist` test) to `assert_ne!(read(...), "")`, which is what the clippy `assert_is_empty` lint asked for. I haven't run the gates, so the fix is unconfirmed.
 - 2026-12-03T18:03:10+00:00 testing -> ready: all gates passed
 - 2026-12-03T18:03:11+00:00 ready -> pr_open
 - 2026-12-03T18:08:20+00:00 pr_open -> fixing: held from outbox publish: audit left open major logic findings; not published, retried at the end of the run with the findings
