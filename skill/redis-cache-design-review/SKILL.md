@@ -1,6 +1,8 @@
 ---
 name: redis-cache-design-review
 description: "Review source code that uses Redis as a cache: key naming, missing TTLs, invalidation on writes, stampede risk, unbounded keys. Static, offline; no Redis connection. Use when adding Redis caching or chasing stale cached data."
+metadata:
+  version: "1.0.0"
 ---
 
 # Redis cache design review (Lite)
@@ -11,6 +13,14 @@ Review the user's own code for Redis cache design mistakes. Everything is static
 
 - Code with SET/GET/DEL on a Redis client.
 - The user asks to add caching, or reports stale data after an update, or a cache stampede.
+
+## When NOT to use
+
+- Redis server operations (memory policy, persistence, cluster sizing): the review reads application code and never connects.
+- Redis used as a queue or primary datastore: the rules target cache usage.
+- Cache keys that mix tenants in a Java SaaS: use multitenant-saas-isolation-review for that leak.
+- Database query tuning behind the cache: use postgres-explain-review or mysql-explain-tuning.
+- Retries and timeouts on the Redis client: use resilience-review.
 
 ## Agent flow
 
